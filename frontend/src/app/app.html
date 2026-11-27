@@ -1,0 +1,358 @@
+<div class="h-screen flex flex-col bg-slate-950 text-slate-100 overflow-hidden">
+  @let lesson = currentLesson();
+
+  <!-- Top Bar (Svelte Learn style) -->
+  <header class="h-14 shrink-0 border-b border-slate-800 bg-slate-950 px-4 flex items-center justify-between gap-3 z-30">
+    <div class="flex items-center gap-3 min-w-0">
+      <div
+        class="w-8 h-8 shrink-0 rounded-lg bg-rose-600 flex items-center justify-center font-bold text-white text-sm"
+      >
+        N
+      </div>
+
+      <!-- Sélecteur d'étape -->
+      <button
+        type="button"
+        (click)="toggleMenu()"
+        class="flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-left min-w-0 max-w-md cursor-pointer transition"
+      >
+        <span class="text-xs font-semibold text-rose-400 shrink-0">
+          {{ lesson.number }}/{{ lessons.length }}
+        </span>
+        <span class="text-sm font-medium text-white truncate">
+          {{ lesson.chapter }} — {{ lesson.title }}
+        </span>
+        <span class="text-xs text-slate-400 shrink-0 ml-1">{{ menuOpen() ? '▲' : '▼' }}</span>
+      </button>
+
+      <!-- Flèches prev / next -->
+      <div class="hidden sm:flex items-center gap-1">
+        <button
+          type="button"
+          (click)="prevLesson()"
+          [disabled]="currentIndex() === 0"
+          class="px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-xs disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+          title="Étape précédente"
+        >
+          ←
+        </button>
+        <button
+          type="button"
+          (click)="nextLesson()"
+          [disabled]="currentIndex() === lessons.length - 1"
+          class="px-2.5 py-1.5 rounded-lg border border-slate-800 bg-slate-900 hover:bg-slate-800 text-xs disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed"
+          title="Étape suivante"
+        >
+          →
+        </button>
+      </div>
+    </div>
+
+    <!-- Progression + Statut Runner -->
+    <div class="flex items-center gap-3 shrink-0">
+      <div class="hidden md:flex items-center gap-2 text-xs text-slate-400">
+        <span>{{ completedCount() }}/{{ lessons.length }}</span>
+        <div class="w-24 h-1.5 rounded-full bg-slate-800 overflow-hidden">
+          <div
+            class="h-full bg-emerald-500 transition-all duration-300"
+            [style.width.%]="progressPercent()"
+          ></div>
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="checkRunnerStatus()"
+        class="flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium border cursor-pointer transition"
+        [class]="
+          runnerStatus() === 'online'
+            ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+            : runnerStatus() === 'offline'
+              ? 'border-rose-500/40 bg-rose-500/10 text-rose-300'
+              : 'border-amber-500/40 bg-amber-500/10 text-amber-300'
+        "
+        title="Cliquer pour retester la connexion au runner"
+      >
+        <span
+          class="w-2 h-2 rounded-full"
+          [class]="
+            runnerStatus() === 'online'
+              ? 'bg-emerald-400'
+              : runnerStatus() === 'offline'
+                ? 'bg-rose-400'
+                : 'bg-amber-400 animate-pulse'
+          "
+        ></span>
+        <span class="hidden lg:inline">{{ statusMessage() }}</span>
+        <span class="lg:hidden">{{ runnerStatus() === 'online' ? 'Prêt' : 'Off' }}</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Menu déroulant des 4 chapitres / 16 étapes -->
+  @if (menuOpen()) {
+    <div
+      class="fixed inset-0 top-14 z-40 bg-black/60 backdrop-blur-xs flex"
+      (click)="toggleMenu()"
+    >
+      <div
+        class="w-full max-w-md bg-slate-900 border-r border-slate-800 h-full overflow-y-auto p-4 space-y-5"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-semibold text-white">Programme complet (16 étapes)</h2>
+          @if (completedCount() > 0) {
+            <button
+              type="button"
+              (click)="resetAllProgress()"
+              class="text-xs text-slate-400 hover:text-rose-300 underline cursor-pointer"
+            >
+              Réinitialiser progression
+            </button>
+          }
+        </div>
+
+        @for (chapter of chapters; track chapter.name) {
+          <div class="space-y-1">
+            <div class="px-2 py-1 text-xs font-semibold uppercase tracking-wider text-rose-400">
+              {{ chapter.name }}
+            </div>
+            @for (item of chapter.lessons; track item.lesson.id) {
+              <button
+                type="button"
+                (click)="selectLesson(item.index)"
+                class="w-full text-left px-3 py-2 rounded-lg flex items-center gap-3 text-sm transition cursor-pointer"
+                [class]="
+                  item.index === currentIndex()
+                    ? 'bg-rose-500/20 text-white border border-rose-500/40'
+                    : 'text-slate-300 hover:bg-slate-800 border border-transparent'
+                "
+              >
+                <span
+                  class="w-5 h-5 shrink-0 rounded-full text-xs font-bold flex items-center justify-center"
+                  [class]="
+                    isCompleted(item.lesson.id)
+                      ? 'bg-emerald-500/20 text-emerald-300'
+                      : 'bg-slate-800 text-slate-400'
+                  "
+                >
+                  {{ isCompleted(item.lesson.id) ? '✓' : item.lesson.number }}
+                </span>
+                <span class="truncate flex-1">{{ item.lesson.title }}</span>
+                <span class="text-xs text-slate-500">{{ item.lesson.duration }}</span>
+              </button>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Split View : Cours à gauche | Éditeur + Tests à droite -->
+  <div class="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12">
+    <!-- PANNEAU GAUCHE : Cours & Mission -->
+    <aside class="lg:col-span-5 border-r border-slate-800 overflow-y-auto p-6 space-y-6 bg-slate-950">
+      <div>
+        <div class="flex items-center gap-2 mb-2">
+          <span class="px-2 py-0.5 rounded text-xs font-semibold bg-rose-500/20 text-rose-300">
+            {{ lesson.chapter }}
+          </span>
+          <span class="text-xs text-slate-400">Étape {{ lesson.number }} • {{ lesson.duration }}</span>
+          @if (isCurrentCompleted()) {
+            <span class="ml-auto px-2 py-0.5 rounded text-xs font-semibold bg-emerald-500/20 text-emerald-300">
+              ✓ Validée
+            </span>
+          }
+        </div>
+        <h1 class="text-2xl font-bold text-white">{{ lesson.title }}</h1>
+        <p class="text-sm text-slate-400 mt-1">{{ lesson.subtitle }}</p>
+      </div>
+
+      <!-- Comprendre -->
+      <section class="space-y-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-rose-400">
+          À retenir
+        </h2>
+        <p class="text-sm text-slate-200 leading-relaxed">{{ lesson.concept.intro }}</p>
+        <ul class="space-y-1.5 text-sm text-slate-300">
+          @for (pt of lesson.concept.keyPoints; track pt) {
+            <li class="flex items-start gap-2">
+              <span class="text-rose-400 mt-0.5">▸</span>
+              <span>{{ pt }}</span>
+            </li>
+          }
+        </ul>
+
+        @if (lesson.concept.symfonyParallel) {
+          <div class="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-200 leading-relaxed">
+            <span class="font-semibold text-sky-300">Parallèle Symfony / MVC :</span>
+            {{ lesson.concept.symfonyParallel }}
+          </div>
+        }
+      </section>
+
+      <!-- Mission -->
+      <section class="rounded-xl border border-amber-500/30 bg-amber-500/5 p-4 space-y-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-amber-400">
+          Mission
+        </h2>
+        <p class="text-sm font-medium text-white">{{ lesson.mission.summary }}</p>
+        <ol class="space-y-1.5 text-sm text-slate-200 list-decimal list-inside">
+          @for (step of lesson.mission.steps; track step) {
+            <li class="leading-relaxed">{{ step }}</li>
+          }
+        </ol>
+      </section>
+
+      <!-- Indices -->
+      <section class="space-y-2.5">
+        <button
+          type="button"
+          (click)="revealNextHint()"
+          [disabled]="revealedHintsCount() >= lesson.hints.length"
+          class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-800 bg-slate-900 hover:bg-slate-800 text-slate-300 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition"
+        >
+          @if (revealedHintsCount() === 0) {
+            Besoin d’un indice ? ({{ lesson.hints.length }})
+          } @else if (revealedHintsCount() < lesson.hints.length) {
+            Indice suivant ({{ revealedHintsCount() }}/{{ lesson.hints.length }})
+          } @else {
+            Tous les indices affichés
+          }
+        </button>
+
+        @for (hint of lesson.hints.slice(0, revealedHintsCount()); track hint; let i = $index) {
+          <div class="rounded-lg border border-indigo-500/30 bg-indigo-500/10 p-3 text-xs text-indigo-200 leading-relaxed">
+            <span class="font-semibold text-indigo-300">Indice {{ i + 1 }} :</span>
+            {{ hint }}
+          </div>
+        }
+      </section>
+    </aside>
+
+    <!-- PANNEAU DROIT : Éditeur TypeScript + Console/Tests -->
+    <section class="lg:col-span-7 flex flex-col min-h-0 bg-[#282c34]">
+      <!-- Barre d'onglets fichiers + actions -->
+      <div class="shrink-0 bg-slate-900 border-b border-slate-800 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1 overflow-x-auto">
+          @for (file of activeFiles(); track file.path; let i = $index) {
+            <button
+              type="button"
+              (click)="selectFile(i)"
+              class="px-3 py-1.5 rounded-md text-xs font-mono transition cursor-pointer whitespace-nowrap"
+              [class]="
+                i === activeFileIndex()
+                  ? 'bg-[#282c34] text-amber-300 border border-slate-700'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+              "
+            >
+              {{ file.path }}
+            </button>
+          }
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="resetLessonCode()"
+            class="px-2.5 py-1.5 rounded-md text-xs text-slate-300 hover:text-white border border-slate-700 bg-slate-800 hover:bg-slate-700 cursor-pointer transition"
+            title="Remettre le code de départ"
+          >
+            Réinitialiser
+          </button>
+          <button
+            type="button"
+            (click)="applySolution()"
+            class="px-2.5 py-1.5 rounded-md text-xs text-amber-200 border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 cursor-pointer transition"
+            title="Remplir l’éditeur avec la solution"
+          >
+            Résoudre
+          </button>
+          <button
+            pButton
+            type="button"
+            (click)="runAndVerify()"
+            [disabled]="isRunning()"
+            class="!px-3.5 !py-1.5 !text-xs !font-semibold !rounded-md"
+          >
+            {{ isRunning() ? 'Exécution...' : 'Exécuter & Vérifier (Ctrl+S)' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Éditeur CodeMirror -->
+      <div class="flex-1 min-h-[260px] overflow-hidden">
+        @if (currentFile(); as file) {
+          <app-code-editor
+            [code]="file.content"
+            (codeChange)="onCodeChange($event)"
+            (save)="runAndVerify()"
+          />
+        }
+      </div>
+
+      <!-- Panneau Résultats / Erreurs -->
+      <div class="h-56 shrink-0 border-t border-slate-800 bg-slate-950 overflow-y-auto p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">
+            Console & Tests en direct
+          </span>
+          @if (allChecksPassed() && currentIndex() < lessons.length - 1) {
+            <button
+              type="button"
+              (click)="nextLesson()"
+              class="px-3 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition"
+            >
+              Étape suivante →
+            </button>
+          }
+        </div>
+
+        @if (isRunning()) {
+          <div class="text-xs text-amber-300 flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            <span>{{ runPhase() }}</span>
+          </div>
+        } @else if (syncError(); as err) {
+          <div class="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 space-y-1.5">
+            <div class="text-xs font-semibold text-rose-300">{{ err.stage }}</div>
+            <pre class="text-xs text-rose-200 font-mono whitespace-pre-wrap overflow-x-auto leading-relaxed">{{ err.output }}</pre>
+          </div>
+        } @else if (checkResults(); as results) {
+          <div class="space-y-2">
+            @for (r of results; track r.label) {
+              <div
+                class="rounded-lg border px-3 py-2 flex items-start gap-2.5 text-xs"
+                [class]="
+                  r.passed
+                    ? 'border-emerald-500/40 bg-emerald-500/10'
+                    : 'border-rose-500/40 bg-rose-500/10'
+                "
+              >
+                <span
+                  class="font-bold text-sm leading-none"
+                  [class]="r.passed ? 'text-emerald-400' : 'text-rose-400'"
+                >
+                  {{ r.passed ? '✓' : '✗' }}
+                </span>
+                <div>
+                  <div class="font-medium text-white">{{ r.label }}</div>
+                  <div [class]="r.passed ? 'text-emerald-200/80' : 'text-rose-200/90'">
+                    {{ r.detail }}
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="text-xs text-slate-500">
+            Modifie le code ci-dessus puis clique sur
+            <span class="text-slate-300 font-medium">« Exécuter & Vérifier »</span>
+            (ou appuie sur <kbd class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">Ctrl+S</kbd>)
+            pour compiler ton vrai backend NestJS et lancer les tests.
+          </p>
+        }
+      </div>
+    </section>
+  </div>
+</div>

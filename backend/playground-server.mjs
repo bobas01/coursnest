@@ -211,6 +211,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Lance les tests Vitest (fichiers *.spec.ts) du dossier src/sandbox
+  if (req.method === 'POST' && url.pathname === '/test') {
+    const result = await runCommand('npx', ['vitest', 'run', 'src/sandbox', '--reporter=verbose']);
+    sendJson(res, 200, { ok: result.code === 0, output: result.output });
+    return;
+  }
+
   sendJson(res, 404, { error: 'Not found' });
 });
 

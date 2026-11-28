@@ -1,0 +1,25 @@
+// Schéma Prisma : décrit les tables de la base de données SQLite (fichier prisma/dev.db).
+// Après toute modification de ce fichier, lance : npx prisma migrate dev --name <nom>
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Task {
+  id        Int      @id @default(autoincrement())
+  title     String
+  done      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id       Int    @id @default(autoincrement())
+  email    String @unique
+  name     String
+  password String
+}

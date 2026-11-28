@@ -183,6 +183,20 @@
           }
         </ul>
 
+        @if (lesson.vocabulary?.length) {
+          <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 space-y-2">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-emerald-300">Vocabulaire</h3>
+            <dl class="space-y-2 text-xs leading-relaxed">
+              @for (item of lesson.vocabulary; track item.term) {
+                <div>
+                  <dt class="font-semibold text-emerald-300">{{ item.term }}</dt>
+                  <dd class="text-emerald-100/90">{{ item.definition }}</dd>
+                </div>
+              }
+            </dl>
+          </div>
+        }
+
         @if (lesson.concept.symfonyParallel) {
           <div class="rounded-lg border border-sky-500/30 bg-sky-500/10 p-3 text-xs text-sky-200 leading-relaxed">
             <span class="font-semibold text-sky-300">Parallèle Symfony / MVC :</span>
@@ -202,6 +216,14 @@
             <li class="leading-relaxed">{{ step }}</li>
           }
         </ol>
+
+        @if (lesson.syntaxExample; as example) {
+          <div class="space-y-2 pt-2 border-t border-amber-500/20">
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-violet-300">Exemple de syntaxe</h3>
+            <p class="text-xs text-slate-400">{{ example.title }}</p>
+            <pre class="rounded-lg bg-slate-950 border border-slate-800 p-3 text-xs text-slate-200 overflow-x-auto whitespace-pre"><code>{{ example.code }}</code></pre>
+          </div>
+        }
       </section>
 
       <!-- Indices -->

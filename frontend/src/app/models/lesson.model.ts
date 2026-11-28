@@ -9,6 +9,16 @@ export interface ExerciseFile {
   content: string;
 }
 
+export interface VocabularyItem {
+  term: string;
+  definition: string;
+}
+
+export interface SyntaxExample {
+  title: string;
+  code: string;
+}
+
 export interface Lesson {
   id: string;
   number: number;
@@ -21,10 +31,12 @@ export interface Lesson {
     keyPoints: string[];
     symfonyParallel?: string;
   };
+  vocabulary?: VocabularyItem[];
   mission: {
     summary: string;
     steps: string[];
   };
+  syntaxExample?: SyntaxExample;
   hints: string[];
   starterFiles: ExerciseFile[];
   solutionFiles: ExerciseFile[];

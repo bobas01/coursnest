@@ -45,6 +45,10 @@ lerna-debug.log*
 .env.production.local
 .env.local
 
+# base de données SQLite locale (recréée avec : npx prisma migrate dev)
+/prisma/dev.db
+/prisma/dev.db-journal
+
 # temp directory
 .temp
 .tmp
@@ -57,3 +61,6 @@ pids
 
 # Diagnostic reports (https://nodejs.org/api/report.html)
 report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
+
+# Client Prisma généré (recréé avec : npx prisma generate)
+/src/generated/
